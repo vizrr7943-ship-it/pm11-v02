@@ -1,0 +1,49 @@
+-- Магазин рабочей одежды. Вариант 02. Основа — материалы УП ПМ.11, разделы М.6–М.17.
+-- === Представление каталога
+CREATE VIEW catalog AS
+SELECT i.item_id,p.name,c.name AS category,sc.name AS subcategory,
+ m.name AS manufacturer,z.label AS size,i.available,p.price,p.image_path
+FROM stock_item i JOIN product p USING(product_id)
+JOIN subcategory sc USING(subcategory_id) JOIN category c USING(category_id)
+JOIN manufacturer m USING(manufacturer_id) JOIN size z USING(size_id);
+SELECT * FROM catalog ORDER BY name,size;
+-- === Итоги из исторической цены
+CREATE VIEW order_totals AS
+SELECT o.order_id,o.ordered_at,
+ CONCAT_WS(' ',c.last_name,c.first_name,NULLIF(c.patronymic,'')) AS customer,
+ CAST(SUM(l.quantity*l.unit_price) AS DECIMAL(14,2)) AS total
+FROM sales_order o JOIN customer c USING(customer_id)
+JOIN order_line l USING(order_id)
+GROUP BY o.order_id,o.ordered_at,c.customer_id,c.last_name,c.first_name,c.patronymic;
+SELECT * FROM order_totals ORDER BY order_id;
+-- === Состав заказа и контроль связей
+SELECT l.order_id,k.name,k.manufacturer,k.size,l.quantity,l.unit_price,
+ l.quantity*l.unit_price AS line_total
+FROM order_line l JOIN catalog k USING(item_id) ORDER BY l.order_id,k.name;
+SELECT COUNT(*) AS broken_links FROM order_line l
+LEFT JOIN sales_order o USING(order_id) LEFT JOIN stock_item s USING(item_id)
+WHERE o.order_id IS NULL OR s.item_id IS NULL;
+
+-- Контрольные счётчики до новых операций
+SELECT 'product' AS object_name,COUNT(*) AS rows_count FROM product
+UNION ALL SELECT 'size' AS object_name,COUNT(*) AS rows_count FROM size
+UNION ALL SELECT 'stock_item' AS object_name,COUNT(*) AS rows_count FROM stock_item
+UNION ALL SELECT 'customer' AS object_name,COUNT(*) AS rows_count FROM customer
+UNION ALL SELECT 'sales_order' AS object_name,COUNT(*) AS rows_count FROM sales_order
+UNION ALL SELECT 'order_line' AS object_name,COUNT(*) AS rows_count FROM order_line;
+SELECT SUM(available) AS available_total FROM stock_item;
+SELECT SUM(total) AS historical_total FROM order_totals;
+
+-- Запас одежды отдельно для размеров 48 и 50, включая позиции с нулевым остатком.
+SELECT size AS label, COUNT(*) AS positions, SUM(available) AS units,
+       SUM(available=0) AS out_of_stock
+FROM catalog GROUP BY size ORDER BY size;
+-- Сводка по ассортименту рабочей одежды.
+SELECT category, subcategory, COUNT(DISTINCT name,manufacturer) AS models,
+       SUM(available) AS units
+FROM catalog GROUP BY category,subcategory ORDER BY category;
+
+-- Для каких моделей на складе остался только один размер?
+SELECT name, manufacturer, GROUP_CONCAT(size ORDER BY size) AS available_sizes,
+       SUM(available) AS units FROM catalog WHERE available > 0
+GROUP BY name,manufacturer HAVING COUNT(*) = 1;

@@ -1,0 +1,40 @@
+{
+  "variant": "02",
+  "product": {
+    "expected": 5,
+    "actual": 5
+  },
+  "size": {
+    "expected": 2,
+    "actual": 2
+  },
+  "stock_item": {
+    "expected": 10,
+    "actual": 10
+  },
+  "customer": {
+    "expected": 2,
+    "actual": 2
+  },
+  "sales_order": {
+    "expected": 1,
+    "actual": 1
+  },
+  "order_line": {
+    "expected": 1,
+    "actual": 1
+  },
+  "stock_total": {
+    "expected": 19,
+    "actual": 19
+  },
+  "historical_total": {
+    "expected": 102.0,
+    "actual": 102
+  },
+  "rejected_rows": {
+    "expected": 0,
+    "actual": 0
+  },
+  "explanation": "Все девять показателей совпали с ожидаемыми. Сумму остатков 19 получил из stg_stock до переноса и сверил с stock.csv. В orders.csv один номер и одна строка заказа. Для размера 48 цена покупки равна 102,00, количество — 1. Исправления исходного набора не потребовались. Отклонённых строк после приёма нет."
+}
